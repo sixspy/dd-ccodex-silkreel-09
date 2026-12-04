@@ -11,9 +11,10 @@ from backend import store
 def acquire(conn, lock_name: str, actor: str, ttl_seconds: int = 120) -> dict:
     now = datetime.now(timezone.utc)
     held = store.fetchone(conn, "SELECT * FROM mutex_holders WHERE lock_name=?", (lock_name,))
-    if held and held["holder"] != actor:
+    if held:
         exp = held.get("expires_at")
         if exp and datetime.fromisoformat(exp) > now:
+            # 锁持有期内一律冲突：同 actor 再入也不重入放行，杜绝同账号并发双成
             conn.execute(
                 "INSERT INTO mutex_traces(lock_name, actor, outcome, created_at) VALUES (?,?,?,?)",
                 (lock_name, actor, "lost", now.isoformat()),

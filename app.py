@@ -24,6 +24,8 @@ from backend import (
     skein_flow,
     silk_rules,
     store,
+    winder_stub,
+    wind_ledger,
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -40,6 +42,7 @@ def db():
         identity.ensure_demo_staff(_CONN)
         denier_stub.ensure(_CONN)
         bath_stub.ensure(_CONN)
+        winder_stub.ensure(_CONN)
         _CONN.commit()
     return _CONN
 
@@ -511,6 +514,101 @@ def api_stub_bath(authorization: str | None = Header(default=None)):
 def api_patch_bath(body: StubPatch, authorization: str | None = Header(default=None)):
     actor_from(authorization, write=True)
     return bath_stub.patch(db(), linked=body.linked, last_temp_c=body.last_temp_c)
+
+
+# ---------- winder stub（卷绕仪回零闸） ----------
+class WinderStubPatch(BaseModel):
+    linked: bool | None = None
+    last_rpm: float | None = None
+
+
+class WinderZeroBody(BaseModel):
+    shift_code: str
+
+
+@app.get("/api/stubs/winder")
+def api_stub_winder(authorization: str | None = Header(default=None)):
+    actor_from(authorization)
+    return winder_stub.read(db())
+
+
+@app.patch("/api/stubs/winder")
+def api_patch_winder(body: WinderStubPatch, authorization: str | None = Header(default=None)):
+    actor_from(authorization, write=True)
+    return winder_stub.patch(db(), linked=body.linked, last_rpm=body.last_rpm)
+
+
+@app.post("/api/stubs/winder/zero")
+def api_winder_zero(body: WinderZeroBody, authorization: str | None = Header(default=None)):
+    user = actor_from(authorization, write=True)
+    try:
+        return winder_stub.mark_zero(db(), shift_code=body.shift_code, actor=user["login_name"])
+    except Exception as e:
+        raise map_err(e) from e
+
+
+# ---------- wind ledger（卷绕台账） ----------
+class WindReadingBody(BaseModel):
+    spool_code: str
+    session_id: int
+    shift_code: str
+    wind_rpm: float
+    tension_cn: float
+    length_m: float
+
+
+@app.get("/api/wind-readings")
+def api_wind_list(authorization: str | None = Header(default=None)):
+    actor_from(authorization)
+    return wind_ledger.list_formal(db())
+
+
+@app.get("/api/wind-readings/shadow")
+def api_wind_shadow_list(authorization: str | None = Header(default=None)):
+    actor_from(authorization)
+    return wind_ledger.list_shadow(db())
+
+
+@app.get("/api/wind-readings/board")
+def api_wind_board(authorization: str | None = Header(default=None)):
+    actor_from(authorization)
+    return wind_ledger.wind_board(db())
+
+
+@app.post("/api/wind-readings")
+def api_wind_reading(body: WindReadingBody, authorization: str | None = Header(default=None)):
+    user = actor_from(authorization, write=True)
+    try:
+        return wind_ledger.record_formal(
+            db(),
+            spool_code=body.spool_code,
+            session_id=body.session_id,
+            shift_code=body.shift_code,
+            wind_rpm=body.wind_rpm,
+            tension_cn=body.tension_cn,
+            length_m=body.length_m,
+            actor=user["login_name"],
+        )
+    except Exception as e:
+        raise map_err(e) from e
+
+
+@app.post("/api/wind-readings/shadow")
+def api_wind_shadow(body: WindReadingBody, authorization: str | None = Header(default=None)):
+    user = actor_from(authorization, write=True)
+    try:
+        return wind_ledger.record_shadow(
+            db(),
+            spool_code=body.spool_code,
+            session_id=body.session_id,
+            shift_code=body.shift_code,
+            wind_rpm=body.wind_rpm,
+            tension_cn=body.tension_cn,
+            length_m=body.length_m,
+            actor=user["login_name"],
+        )
+    except Exception as e:
+        raise map_err(e) from e
 
 
 @app.get("/api/health")

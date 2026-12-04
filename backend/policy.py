@@ -30,6 +30,16 @@ def assert_formal_cohesion(check: dict) -> None:
         raise PolicyError("抱合检出未合格，禁止出库扣余")
 
 
+def assert_wind_zero_ready(stub_state: dict, receipt: dict | None, shift_code: str) -> None:
+    """卷绕仪回零完成闸：未联机、无回执或班次不符，禁记正式卷绕读数。"""
+    if not stub_state.get("linked"):
+        raise PolicyError("卷绕仪空桩未联机，回零未完成禁记正式卷绕读数")
+    if not receipt:
+        raise PolicyError(
+            f"卷绕仪回零回执未落或班次不符（{shift_code}），禁抬正式卷绕栏"
+        )
+
+
 def handbook_blocks() -> list[dict]:
     base = [
         {

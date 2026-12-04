@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>卷绕台账 · 缫丝煮茧台</title>
+  <link rel="stylesheet" href="/assets/app.css" />
+</head>
+<body data-page="wind">
+  <div class="shell">
+    <div class="topbar">
+      <div class="brand">卷绕<em>读数台账</em></div>
+      <div><span id="userbar" class="muted"></span><button id="logout-btn" class="btn ghost" type="button">退出</button></div>
+    </div>
+    <nav class="hnav">
+      <a href="/index.html">总览</a>
+      <a href="/cocoon.html">茧批分拣</a>
+      <a href="/cook.html">煮茧场次</a>
+      <a href="/denier.html">纤度封存</a>
+      <a href="/wind.html">卷绕台账</a>
+      <a href="/skein.html">络交抱合</a>
+      <a href="/stubs.html">外设空桩</a>
+    </nav>
+    <div class="stepbar" id="stepbar"></div>
+    <div id="page-err"></div>
+    <div class="card">
+      <h2>回零闸状态</h2>
+      <p id="wind-gate" class="muted"></p>
+      <p class="muted">回零回执未落，卷绕读数禁抬正式栏；未回零读数只许影子匣，壬班禁抄昨班读数。</p>
+    </div>
+    <div class="card">
+      <h2>登记卷绕读数</h2>
+      <form id="wind-form" class="inline">
+        <label>筒管号</label><input name="spool_code" type="text" required />
+        <label>已收锅场次 ID</label><input name="session_id" type="number" required />
+        <label>班次</label><input name="shift_code" type="text" value="壬班" required />
+        <label>转速 r/min</label><input name="wind_rpm" type="number" step="0.1" required />
+        <label>张力 cN</label><input name="tension_cn" type="number" step="0.1" required />
+        <label>计长 m</label><input name="length_m" type="number" step="0.1" required />
+        <label>未回零时沉影子匣</label>
+        <select name="as_shadow"><option value="0">否（走正式闸）</option><option value="1">是（影子匣）</option></select>
+        <button class="btn" type="submit">提交卷绕读数</button>
+      </form>
+    </div>
+    <div class="card"><h2>正式卷绕栏</h2><div id="wind-formal-list"></div></div>
+    <div class="card"><h2>影子卷绕匣（未回零隔离，不计正式）</h2><div id="wind-shadow-list"></div></div>
+  </div>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

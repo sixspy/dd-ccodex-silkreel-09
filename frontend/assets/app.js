@@ -442,6 +442,8 @@
     const err = document.getElementById("page-err");
     const denierBox = document.getElementById("denier-stub");
     const bathBox = document.getElementById("bath-stub");
+    const winderBox = document.getElementById("winder-stub");
+    const winderZero = document.getElementById("winder-zero-state");
     async function reload() {
       try {
         const d = await api("/api/stubs/denier");
@@ -453,6 +455,22 @@
         if (bathBox) {
           bathBox.textContent =
             "槽温探针：" + (b.linked ? "已联机" : "空桩") + "，末读 " + (b.last_temp_c ?? "—") + "℃";
+        }
+        if (winderBox) {
+          const w = await api("/api/stubs/winder");
+          const green = w.zero_ready === true;
+          winderBox.textContent =
+            "卷绕仪：" +
+            (w.linked ? "已联机" : "空桩未联机") +
+            "，缓存转速 " +
+            (w.last_rpm ?? "—") +
+            " r/min，回零闸 " +
+            (green ? "绿灯（已有回零回执）" : "红灯（回零未完成禁记）");
+          if (winderZero) {
+            winderZero.textContent = w.latest_zero
+              ? "最近回执：班次 " + w.latest_zero.shift_code + "，回零 " + w.latest_zero.zeroed_at
+              : "尚无有效回零回执";
+          }
         }
       } catch (e) {
         flash(err, e.message, "err");
@@ -496,6 +514,126 @@
         }
       });
     }
+    const wForm = document.getElementById("winder-stub-form");
+    if (wForm) {
+      wForm.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(wForm);
+        try {
+          await api("/api/stubs/winder", {
+            method: "PATCH",
+            body: {
+              linked: fd.get("linked") === "1",
+              last_rpm: parseFloat(fd.get("last_rpm")),
+            },
+          });
+          reload();
+        } catch (e) {
+          flash(err, e.message, "err");
+        }
+      });
+    }
+    const zForm = document.getElementById("winder-zero-form");
+    if (zForm) {
+      zForm.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(zForm);
+        try {
+          await api("/api/stubs/winder/zero", {
+            method: "POST",
+            body: { shift_code: fd.get("shift_code") },
+          });
+          reload();
+        } catch (e) {
+          flash(err, e.message, "err");
+        }
+      });
+    }
+    reload();
+  }
+
+  async function windPage() {
+    if (!requireAuth()) return;
+    paintUserBar();
+    loadMetaStepbar();
+    const err = document.getElementById("page-err");
+    const gate = document.getElementById("wind-gate");
+    const formalBox = document.getElementById("wind-formal-list");
+    const shadowBox = document.getElementById("wind-shadow-list");
+    async function reload() {
+      try {
+        const w = await api("/api/stubs/winder");
+        if (gate) {
+          gate.textContent =
+            "卷绕仪 " +
+            (w.linked ? "已联机" : "未联机") +
+            "，回零闸 " +
+            (w.zero_ready ? "绿灯可记正式" : "红灯禁记正式") +
+            (w.latest_zero ? "（回执班次 " + w.latest_zero.shift_code + "）" : "（无回执）");
+        }
+        const [formal, shadow] = await Promise.all([
+          api("/api/wind-readings"),
+          api("/api/wind-readings/shadow"),
+        ]);
+        if (formalBox) {
+          formalBox.innerHTML = "";
+          formalBox.appendChild(
+            renderTable(
+              [
+                { key: "spool_code", label: "筒管号" },
+                { key: "shift_code", label: "班次" },
+                { key: "wind_rpm", label: "转速" },
+                { key: "length_m", label: "计长m" },
+                { key: "zero_receipt_id", label: "回零回执" },
+              ],
+              formal
+            )
+          );
+        }
+        if (shadowBox) {
+          shadowBox.innerHTML = "";
+          shadowBox.appendChild(
+            renderTable(
+              [
+                { key: "spool_code", label: "筒管号" },
+                { key: "shift_code", label: "班次" },
+                { key: "wind_rpm", label: "转速" },
+                { key: "reason", label: "隔离原因" },
+              ],
+              shadow
+            )
+          );
+        }
+      } catch (e) {
+        flash(err, e.message, "err");
+      }
+    }
+    const form = document.getElementById("wind-form");
+    if (form) {
+      form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(form);
+        const payload = {
+          spool_code: fd.get("spool_code"),
+          session_id: parseInt(fd.get("session_id"), 10),
+          shift_code: fd.get("shift_code"),
+          wind_rpm: parseFloat(fd.get("wind_rpm")),
+          tension_cn: parseFloat(fd.get("tension_cn")),
+          length_m: parseFloat(fd.get("length_m")),
+        };
+        const asShadow = fd.get("as_shadow") === "1";
+        try {
+          await api(asShadow ? "/api/wind-readings/shadow" : "/api/wind-readings", {
+            method: "POST",
+            body: payload,
+          });
+          form.reset();
+          reload();
+        } catch (e) {
+          flash(err, e.message, "err");
+        }
+      });
+    }
     reload();
   }
 
@@ -514,6 +652,7 @@
   else if (page === "cocoon") cocoonPage();
   else if (page === "cook") cookPage();
   else if (page === "denier") denierPage();
+  else if (page === "wind") windPage();
   else if (page === "skein") skeinPage();
   else if (page === "stubs") stubsPage();
 })();

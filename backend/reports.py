@@ -12,6 +12,8 @@ from backend import (
     ship_flow,
     skein_flow,
     store,
+    winder_stub,
+    wind_ledger,
 )
 from backend.silk_rules import process_steps, warehouse_slots
 
@@ -51,6 +53,7 @@ def dashboard(conn) -> dict:
         "cook": cook_flow.session_board(conn),
         "denier": denier_seal_flow.curve_board(conn),
         "bobbin": bobbin_flow.spool_board(conn),
+        "wind": wind_ledger.wind_board(conn),
         "cohesion": cohesion_flow.check_board(conn),
         "skein": skein_flow.lot_board(conn),
         "ship": ship_flow.ship_board(conn),
@@ -58,6 +61,7 @@ def dashboard(conn) -> dict:
         "stubs": {
             "denier_meter": denier_stub.read(conn),
             "cook_bath": bath_stub.read(conn),
+            "winder_meter": winder_stub.read(conn),
         },
         "warehouse_slots_free": _free_slots(conn),
     }

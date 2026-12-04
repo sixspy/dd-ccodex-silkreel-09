@@ -209,6 +209,50 @@ CREATE TABLE IF NOT EXISTS stub_cook_bath (
   last_temp_c REAL,
   updated_at TEXT
 );
+
+CREATE TABLE IF NOT EXISTS stub_winder_meter (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  linked INTEGER NOT NULL DEFAULT 0,
+  last_rpm REAL,
+  updated_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS wind_zero_receipts (
+  id INTEGER PRIMARY KEY,
+  shift_code TEXT NOT NULL,
+  zeroed INTEGER NOT NULL DEFAULT 0,
+  operator TEXT DEFAULT '',
+  zeroed_at TEXT NOT NULL,
+  UNIQUE(shift_code)
+);
+
+CREATE TABLE IF NOT EXISTS wind_readings (
+  id INTEGER PRIMARY KEY,
+  spool_code TEXT NOT NULL UNIQUE,
+  session_id INTEGER NOT NULL REFERENCES cook_sessions(id),
+  shift_code TEXT NOT NULL,
+  zero_receipt_id INTEGER REFERENCES wind_zero_receipts(id),
+  wind_rpm REAL NOT NULL,
+  tension_cn REAL NOT NULL,
+  length_m REAL NOT NULL,
+  is_formal INTEGER NOT NULL DEFAULT 1,
+  recorded_at TEXT NOT NULL,
+  operator TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS wind_shadow_box (
+  id INTEGER PRIMARY KEY,
+  spool_code TEXT NOT NULL,
+  session_id INTEGER NOT NULL,
+  shift_code TEXT NOT NULL,
+  wind_rpm REAL NOT NULL,
+  tension_cn REAL NOT NULL,
+  length_m REAL NOT NULL,
+  reason TEXT DEFAULT '',
+  is_shadow INTEGER NOT NULL DEFAULT 1,
+  recorded_at TEXT NOT NULL,
+  operator TEXT DEFAULT ''
+);
 """
 
 

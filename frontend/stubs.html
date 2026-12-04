@@ -17,7 +17,8 @@
       <a href="/cocoon.html">茧批分拣</a>
       <a href="/cook.html">煮茧场次</a>
       <a href="/denier.html">纤度封存</a>
-      <a href="/skein.html">丝绞发运</a>
+      <a href="/wind.html">卷绕台账</a>
+      <a href="/skein.html">络交抱合</a>
       <a href="/stubs.html">外设空桩</a>
     </nav>
     <div id="page-err"></div>
@@ -42,6 +43,22 @@
           <button class="btn" type="submit">写入空桩</button>
         </form>
       </div>
+    </div>
+    <div class="card">
+      <h2>卷绕仪空桩 · 回零闸</h2>
+      <p class="muted">主闸：卷绕仪回零未完成禁记正式卷绕读数。空桩未联机一律红灯，缓存转速不得刷成假绿；回零回执只在联机后签发。</p>
+      <p id="winder-stub" class="muted"></p>
+      <form id="winder-stub-form" class="inline">
+        <label>联机</label>
+        <select name="linked"><option value="1">是</option><option value="0">否</option></select>
+        <label>模拟转速 r/min</label><input name="last_rpm" type="number" step="0.1" value="133.0" />
+        <button class="btn" type="submit">写入空桩</button>
+      </form>
+      <form id="winder-zero-form" class="inline">
+        <label>回零班次</label><input name="shift_code" type="text" value="壬班" required />
+        <button class="btn" type="submit">签发回零回执</button>
+      </form>
+      <p id="winder-zero-state" class="muted"></p>
     </div>
   </div>
   <script src="/assets/app.js"></script>
